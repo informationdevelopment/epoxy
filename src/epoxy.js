@@ -147,8 +147,15 @@ window.addEventListener("pageshow", () => {
             : sidebar.closest('.sidebar-container') || sidebar;
         const sidebarContent = sidebarContainer.querySelector('.sidebar') || sidebarContainer;
         const superstringSections = sidebarContainer.querySelectorAll('.superstring');
+        const match = location.pathname.match(/\/\d+\/(contacts|configurations)\/(\d+)/);
+        if (!match) {
+            superstringSections.forEach(section => section.remove());
+            return;
+        }
+
+        const [, assetType, assetId] = match;
+        const superstringHref = `https://superstring.cascadepc.com/bda/${assetType}/${assetId}`;
         const existingSuperstring = superstringSections[superstringSections.length - 1] || null;
-        const superstringHref = getSuperstringSidebarHref();
 
         console.debug('Epoxy: sidebar mutation detected.', {
             sidebar,
@@ -169,15 +176,13 @@ window.addEventListener("pageshow", () => {
                     }
                 });
             }
-            if (superstringHref) {
-                const link = existingSuperstring.querySelector('a[href]');
-                if (link && link.href !== superstringHref) {
-                    console.debug('Epoxy: updating Superstring link href.', {
-                        previousHref: link.href,
-                        nextHref: superstringHref,
-                    });
-                    link.href = superstringHref;
-                }
+            const link = existingSuperstring.querySelector('a[href]');
+            if (link && link.href !== superstringHref) {
+                console.debug('Epoxy: updating Superstring link href.', {
+                    previousHref: link.href,
+                    nextHref: superstringHref,
+                });
+                link.href = superstringHref;
             }
             if (sidebarContent.lastElementChild !== existingSuperstring) {
                 console.debug('Epoxy: moving Superstring section to end of sidebar.', {
@@ -189,85 +194,64 @@ window.addEventListener("pageshow", () => {
             return;
         }
 
-        // For the cascadepc.itglue.com tenant, add Superstring links
-        // Match URLs for contacts, configurations, or contract items
-        const pathTest = /\/(\d+)\/(contacts|configurations|assets\/92578.+\/records)\/(\d+)/;
-        const match = location.pathname.match(pathTest);
-        if (match) {
-            const link = document.createElement('a');
-            // Use 'contract-items' for contract item pages.
-            const assetType = /assets\/92578/.test(match[2]) ? 'contract-items' : match[2];
-            link.href =`https://superstring.cascadepc.com/bda/${assetType}/${match[3]}`;
-            link.target = '_blank';
-            link.rel = 'noreferrer noopener';
-            link.appendChild(document.createTextNode('Open in Superstring'));
-            if (match[2] == 'configurations') {
-                const superstring = document.createElement('div');
-                superstring.className = 'sidebar-section superstring-section superstring open';
+        const link = document.createElement('a');
+        link.href = superstringHref;
+        link.target = '_blank';
+        link.rel = 'noreferrer noopener';
+        link.appendChild(document.createTextNode('Open in Superstring'));
+        if (assetType === 'configurations') {
+            const superstring = document.createElement('div');
+            superstring.className = 'sidebar-section superstring-section superstring open';
 
-                const headerContainer = document.createElement('div');
-                headerContainer.className = 'collapsible-box-header';
-                const header = document.createElement('h4');
-                header.appendChild(document.createTextNode('Superstring'));
-                headerContainer.appendChild(header);
-                superstring.appendChild(headerContainer);
+            const headerContainer = document.createElement('div');
+            headerContainer.className = 'collapsible-box-header';
+            const header = document.createElement('h4');
+            header.appendChild(document.createTextNode('Superstring'));
+            headerContainer.appendChild(header);
+            superstring.appendChild(headerContainer);
 
-                const bodyContainer = document.createElement('div');
-                bodyContainer.className = 'collapsible-box-body';
-                const actionLinks = document.createElement('div');
-                actionLinks.className = 'action-links';
-                actionLinks.appendChild(link);
-                bodyContainer.appendChild(actionLinks);
-                superstring.appendChild(bodyContainer);
+            const bodyContainer = document.createElement('div');
+            bodyContainer.className = 'collapsible-box-body';
+            const actionLinks = document.createElement('div');
+            actionLinks.className = 'action-links';
+            actionLinks.appendChild(link);
+            bodyContainer.appendChild(actionLinks);
+            superstring.appendChild(bodyContainer);
 
-                console.debug('Epoxy: adding Superstring section to sidebar.', {
-                    sidebarContent,
-                    superstring,
-                });
-                sidebarContent.appendChild(superstring);
-            }
-            else {
-                const superstring = document.createElement('div');
-                superstring.id = 'superstring';
-                superstring.className = 'section superstring';
+            console.debug('Epoxy: adding Superstring section to sidebar.', {
+                sidebarContent,
+                superstring,
+            });
+            sidebarContent.appendChild(superstring);
+        }
+        else {
+            const superstring = document.createElement('div');
+            superstring.id = 'superstring';
+            superstring.className = 'section superstring';
 
-                const header = document.createElement('h4');
-                header.appendChild(document.createTextNode('Superstring'));
-                superstring.appendChild(header);
+            const header = document.createElement('h4');
+            header.appendChild(document.createTextNode('Superstring'));
+            superstring.appendChild(header);
 
-                const actionLinks = document.createElement('div');
-                actionLinks.className = 'action-links';
-                actionLinks.appendChild(link);
-                superstring.appendChild(actionLinks);
+            const actionLinks = document.createElement('div');
+            actionLinks.className = 'action-links';
+            actionLinks.appendChild(link);
+            superstring.appendChild(actionLinks);
 
-                console.debug('Epoxy: adding Superstring section to sidebar.', {
-                    sidebarContent,
-                    superstring,
-                });
-                sidebarContent.appendChild(superstring);
-            }
+            console.debug('Epoxy: adding Superstring section to sidebar.', {
+                sidebarContent,
+                superstring,
+            });
+            sidebarContent.appendChild(superstring);
         }
     }
 
-    function getSuperstringSidebarHref() {
-        // Match URLs for contacts, configurations, or contract items
-        const pathTest = /\/(\d+)\/(contacts|configurations|assets\/92578.+\/records)\/(\d+)/;
-        const match = location.pathname.match(pathTest);
-        if (!match) {
-            return null;
-        }
-        const assetType = /assets\/92578/.test(match[2]) ? 'contract-items' : match[2];
-        return `https://superstring.cascadepc.com/bda/${assetType}/${match[3]}`;
-    }
-    
     function addSuperstringOrganizationSection(container) {
         if (location.host != 'cascadepc.itglue.com' || hasSuperstring(container)) {
             return;
         }
 
-        // For the cascadepc.itglue.com tenant, add Superstring links
-        // Match URLs for contacts, configurations, or contract items
-        const pathTest = /\/(\d+)$/;
+        const pathTest = /^\/(\d+)\/?$/;
         const match = location.pathname.match(pathTest);
         if (match) {
             const link = document.createElement('a');
